@@ -1,77 +1,49 @@
-import { readDb, writeDb } from "../db.js"
-
-import { criarTask } from "../models/taskModel.js"
+import prisma from "../lib/prisma.js"
 
 function tarefaNaoEncontrada() {
-    const erro = new Error('Tarefa não encontrada');
-    erro.status = 404;
-    return erro;
+  return Object.assign(new Error("Tarefa não encontrada"), {
+    status: 404,
+    type: "not_found",
+  })
 }
 
 export async function listarTasks(status) {
-    const tasks = await readDb()
+  const where = { deletedAt: null }
 
-    if (status === "concluidas") {
-        const task = tasks.filter((t) => t.concluida === true);
-        return task;
-    } else if (status === "pendentes") {
-        const task = tasks.filter((t) => t.concluida === false);
-        return task;
-    } else {
-        const task = tasks
-        return task;
-    }
+  if (status === "concluidas") where.concluida = true
+  if (status === "pendentes") where.concluida = false
 
+  return prisma.task.findMany({ where })
 }
 
 export async function buscarTask(id) {
-    const tasks = await readDb();
-    const task = tasks.find((t) => t.id === id);
-    if (!task) {
-        throw tarefaNaoEncontrada()
-    }
-    return task;
+  const task = await prisma.task.findFirst({
+    where: { id, deletedAt: null },
+  })
+
+  if (!task) throw tarefaNaoEncontrada()
+  return task
 }
 
 export async function criarNovaTask(dados) {
-    const tasks = await readDb()
-
-    const ids = tasks.map((t) => t.id);
-    const proximoId = Math.max(0, ...ids) + 1;
-
-    const task = criarTask(dados, proximoId)
-
-    tasks.push(task)
-    await writeDb(tasks)
-
-    return task
+  return prisma.task.create({ data: dados })
 }
 
 export async function atualizarTask(id, dados) {
-    const tasks = await readDb()
+  const resultado = await prisma.task.updateMany({
+    where: { id, deletedAt: null },
+    data: dados,
+  })
 
-    const indice = tasks.findIndex((t) => t.id === id)
-
-    if (indice === -1) {
-        throw tarefaNaoEncontrada()
-    }
-
-    tasks[indice] = { ...tasks[indice], ...dados, id: id, criadaEm: tasks[indice].criadaEm }
-
-    await writeDb(tasks)
-
-    return tasks[indice]
+  if (resultado.count === 0) throw tarefaNaoEncontrada()
+  return buscarTask(id)
 }
 
 export async function removerTask(id) {
-    const tasks = await readDb()
+  const resultado = await prisma.task.updateMany({
+    where: { id, deletedAt: null },
+    data: { deletedAt: new Date() },
+  })
 
-    const indice = tasks.findIndex((t) => t.id === id)
-
-    if (indice === -1) {
-        throw tarefaNaoEncontrada()
-    }
-
-    tasks.splice(indice, 1)
-    await writeDb(tasks)
+  if (resultado.count === 0) throw tarefaNaoEncontrada()
 }
