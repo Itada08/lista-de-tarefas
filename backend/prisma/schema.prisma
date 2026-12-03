@@ -1,0 +1,17 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+model Task {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  titulo    String
+  descricao String    @default("")
+  concluida Boolean   @default(false)
+  criadaEm  DateTime  @default(now())
+  deletedAt DateTime?
+}
