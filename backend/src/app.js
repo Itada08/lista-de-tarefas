@@ -12,6 +12,13 @@ app.use(logger, express.json())
 
 app.use("/api/v1/tasks", router)
 
+app.use((req, res, next) => {
+    next(Object.assign(new Error("Rota não encontrada"), {
+        status: 404,
+        type: "not_found",
+    }))
+})
+
 app.use(errorHandler)
 
 export default app
