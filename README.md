@@ -51,7 +51,7 @@ No Windows PowerShell, use `Copy-Item .env.example .env` no lugar de `cp`. Preen
 
 ## Contrato da API
 
-Base URL: `http://localhost:3000/api/v1`  
+Base URL: `http://localhost:3000/api/v1`
 Recurso: `/tasks`
 
 | Verbo | Rota | Corpo | Resposta | Erros |
