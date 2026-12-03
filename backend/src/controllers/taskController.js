@@ -11,8 +11,17 @@ function validarId(id) {
 
 export async function listarTasks(req, res, next) {
     try {
-        const tasks = await taskService.listarTasks(req.query.status);
-        res.status(200).json(tasks);
+        const query = res.locals.validatedQuery;
+        const { tasks, total } = await taskService.listarTasks(query);
+        res.status(200).json({
+            data: tasks,
+            meta: {
+                total,
+                page: query.page,
+                limit: query.limit,
+                totalPages: Math.ceil(total / query.limit),
+            },
+        });
     } catch (erro) {
         next(erro);
     }

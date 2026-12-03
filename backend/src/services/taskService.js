@@ -7,13 +7,30 @@ function tarefaNaoEncontrada() {
   })
 }
 
-export async function listarTasks(status) {
+export async function listarTasks({ page, limit, sort, q, status }) {
   const where = { deletedAt: null }
 
   if (status === "concluidas") where.concluida = true
   if (status === "pendentes") where.concluida = false
+  if (q) {
+    where.OR = [
+      { titulo: { contains: q, mode: "insensitive" } },
+      { descricao: { contains: q, mode: "insensitive" } },
+    ]
+  }
 
-  return prisma.task.findMany({ where })
+  const sortField = sort?.startsWith("-") ? sort.slice(1) : sort
+  const orderBy = sortField
+    ? { [sortField]: sort.startsWith("-") ? "desc" : "asc" }
+    : undefined
+  const skip = (page - 1) * limit
+
+  const [tasks, total] = await Promise.all([
+    prisma.task.findMany({ where, skip, take: limit, orderBy }),
+    prisma.task.count({ where }),
+  ])
+
+  return { tasks, total }
 }
 
 export async function buscarTask(id) {
