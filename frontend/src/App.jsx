@@ -4,12 +4,16 @@ import TaskForm from './components/TaskForm'
 import TaskItem from './components/TaskItem'
 import Filter from './components/Filter'
 
+const LIMITE = 10
+
 export default function App() {
   const [tasks, setTasks] = useState([])
   const [filter, setFilter] = useState('todas')
   const [carregando, setCarregando] = useState(true)
   const [erro, setErro] = useState('')
   const [recarregar, setRecarregar] = useState(0) // muda para refazer a busca
+  const [page, setPage] = useState(1)
+  const [meta, setMeta] = useState({ total: 0, page: 1, limit: LIMITE, totalPages: 0 })
 
   // Busca a lista ao abrir, quando o filtro muda e depois de cada ação.
   useEffect(() => {
@@ -19,9 +23,16 @@ export default function App() {
       try {
         setCarregando(true)
         setErro('')
-        const query = filter === 'todas' ? '' : `?status=${filter}`
-        const dados = await apiGet(`/tasks${query}`, { signal: controller.signal })
-        setTasks(dados)
+        const params = new URLSearchParams({ page, limit: LIMITE, sort: '-criadaEm' })
+        if (filter !== 'todas') params.set('status', filter)
+        const dados = await apiGet(`/tasks?${params}`, { signal: controller.signal })
+        // Se a página ficou vazia (ex.: excluiu o último item dela), volta uma.
+        if (dados.data.length === 0 && dados.meta.totalPages > 0 && page > dados.meta.totalPages) {
+          setPage(dados.meta.totalPages)
+          return
+        }
+        setTasks(dados.data)
+        setMeta(dados.meta)
       } catch (e) {
         if (e.name === 'AbortError') return // requisição cancelada, não é erro
         setErro(e.message)
@@ -32,7 +43,7 @@ export default function App() {
 
     carregar()
     return () => controller.abort() // cancela se o filtro mudar ou a tela sair
-  }, [filter, recarregar])
+  }, [filter, page, recarregar])
 
   // Executa a ação, mostra o erro se falhar e recarrega a lista.
   async function executar(acao) {
@@ -56,7 +67,13 @@ export default function App() {
       <h1>Lista de Tarefas</h1>
 
       <TaskForm onSubmit={criar} />
-      <Filter value={filter} onChange={setFilter} />
+      <Filter
+        value={filter}
+        onChange={(novo) => {
+          setFilter(novo)
+          setPage(1)
+        }}
+      />
 
       {erro && <p className="error" role="alert">{erro}</p>}
       {carregando && <p className="empty">Carregando...</p>}
@@ -72,6 +89,18 @@ export default function App() {
           />
         ))}
       </ul>
+
+      {meta.totalPages > 1 && (
+        <nav className="filter" aria-label="Paginação">
+          <button onClick={() => setPage((p) => p - 1)} disabled={page <= 1}>
+            Anterior
+          </button>
+          <span className="empty">Página {meta.page} de {meta.totalPages}</span>
+          <button onClick={() => setPage((p) => p + 1)} disabled={page >= meta.totalPages}>
+            Próxima
+          </button>
+        </nav>
+      )}
 
       {!carregando && !erro && tasks.length === 0 && (
         <p className="empty">Nenhuma tarefa por aqui. Adicione a primeira acima.</p>
