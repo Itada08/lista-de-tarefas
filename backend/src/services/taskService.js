@@ -43,7 +43,7 @@ export async function buscarTask(id) {
 }
 
 export async function criarNovaTask(dados) {
-  return prisma.task.create({ data: dados })
+  return prisma.task.create({ data: { ...dados, deletedAt: null } })
 }
 
 export async function atualizarTask(id, dados) {
