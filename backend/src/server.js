@@ -1,3 +1,5 @@
 import app from "./app.js";
 
-app.listen(3000, () => console.log("Tudo OK"))
+const port = Number(process.env.PORT) || 3000
+
+app.listen(port)
