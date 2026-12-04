@@ -149,7 +149,10 @@ Erros internos usam `type: "internal_error"` e mensagem genérica, sem stack ou 
 
 ## Acesso ao Atlas para o professor
 
-O banco de correção usa MongoDB Atlas (`lista-de-tarefas`). Crie um usuário de banco **dedicado ao professor**, com a função `readWrite` somente neste banco, e peça ao professor o IP público para liberá-lo em **Network Access**. Preencha os placeholders abaixo com os dados dessa conta; não use credenciais da aplicação nem compartilhe a senha em repositório público.
+Usuário: professor
+Senha:   SUASENHA123
+String de conexão:
+mongodb+srv://professor:2008@cluster0.hnsuoc1.mongodb.net/lista-de-tarefas?retryWrites=true&w=majority
 
 ```text
 Usuário: <PREENCHER-usuario-do-professor>
