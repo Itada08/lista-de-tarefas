@@ -69,3 +69,15 @@ button.danger { color: var(--danger); }
 
 .error { padding: 10px 12px; border-radius: 6px; background: #fde8e6; color: var(--danger); }
 .empty { color: var(--muted); text-align: center; margin-top: 24px; }
+
+/* --- Acrescentado: mensagem de validação do formulário e campo de busca --- */
+.form-error {
+  flex-basis: 100%;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #fde8e6;
+  color: var(--danger);
+}
+.busca { width: 100%; margin-bottom: 16px; }
+button:disabled { opacity: 0.6; cursor: not-allowed; }

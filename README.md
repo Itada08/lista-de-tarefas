@@ -149,13 +149,16 @@ Erros internos usam `type: "internal_error"` e mensagem genérica, sem stack ou 
 
 ## Acesso ao Atlas para o professor
 
-Use placeholders; nunca coloque credenciais reais neste README ou em arquivos versionados:
+O banco de correção usa MongoDB Atlas (`lista-de-tarefas`). Crie um usuário de banco **dedicado ao professor**, com a função `readWrite` somente neste banco, e peça ao professor o IP público para liberá-lo em **Network Access**. Preencha os placeholders abaixo com os dados dessa conta; não use credenciais da aplicação nem compartilhe a senha em repositório público.
 
 ```text
-mongodb+srv://<usuario>:<senha>@<cluster>/<database>?retryWrites=true&w=majority
+Usuário: <PREENCHER-usuario-do-professor>
+Senha:   <PREENCHER-senha-do-professor>
+String de conexão:
+mongodb+srv://<PREENCHER-usuario-do-professor>:<PREENCHER-senha-do-professor>@<PREENCHER-cluster>/lista-de-tarefas?retryWrites=true&w=majority
 ```
 
-Crie uma conta de banco dedicada e **somente leitura para o professor**, separada do usuário de aplicação (que precisa das permissões necessárias para gravar tarefas). Configure a conta do professor no Atlas com privilégio de leitura apenas no banco do projeto e adicione o IP público dele em **Network Access**. Combine o acesso e compartilhe a URI por canal privado seguro; não a inclua no código, README ou chat.
+Depois de preencher, use a string em `DATABASE_URL` no `backend/.env` (o `.env` nunca é commitado). Confirme com o professor que a conta tem acesso somente ao banco do projeto e remova o acesso após a correção.
 
 ## Consumo pelo front (PTAC4)
 
@@ -165,3 +168,68 @@ Crie uma conta de banco dedicada e **somente leitura para o professor**, separad
 - A listagem retorna um envelope: leia `data` para as tarefas e `meta` para total/página/limite.
 - Em erros, leia a propriedade `message` do JSON `{ type, message, details? }`.
 - Configure `CORS_ORIGIN=http://localhost:5173` no backend para permitir chamadas do Vite. CORS não substitui autenticação nem libera acesso ao banco.
+
+## Frontend (PTAC4)
+
+**Tema:** Lista de Tarefas — o app gerencia tarefas do dia a dia e usa o recurso `/tasks` da API acima (**Opção A**: API Express própria, na pasta `backend/` deste repositório).
+
+### Campos e rotas usados
+
+| Campo | Tipo | Observação |
+|---|---|---|
+| `id` | string (ObjectId, 24 hex) | usado na URL do PUT/DELETE |
+| `titulo` | string | obrigatório |
+| `descricao` | string | opcional |
+| `concluida` | boolean | alternada pelo botão Concluir/Reabrir |
+| `criadaEm` | string ISO 8601 | usada na ordenação `-criadaEm` |
+
+Rotas consumidas: `GET /tasks?page&limit&sort&status`, `POST /tasks`, `PUT /tasks/:id`, `DELETE /tasks/:id`.
+
+### Como rodar o front
+
+Com o backend rodando na porta 3000:
+
+```sh
+cd frontend
+npm install
+npm run dev
+```
+
+Abra `http://localhost:5173`. Por padrão o front chama `/api/v1`, que o proxy do Vite repassa ao backend. Para chamar a API direto (testando o CORS no navegador), crie `frontend/.env.local` com `VITE_API_URL=http://localhost:3000/api/v1`.
+
+### Como rodar os testes
+
+```sh
+cd frontend
+npm test
+```
+
+São testes de funções puras (`src/utils/tarefas.test.js`, incluindo `toThrow`) e de componentes com React Testing Library (`TaskForm.test.jsx` e `TaskItem.test.jsx`), nenhum depende de rede.
+
+### Funcionalidades
+
+- **Listar:** `GET` com `useEffect`, `AbortController`, estados de carregando, erro e vazio, e paginação.
+- **Cadastrar / Editar:** o mesmo formulário serve para os dois modos; "Editar" preenche o formulário e "Cancelar" volta ao modo cadastrar.
+- **Excluir:** `DELETE` e remoção da lista.
+- **Buscar:** filtra no cliente (título ou descrição), sem nova requisição, apenas entre as tarefas da página carregada.
+- **Validação:** título vazio mostra mensagem no formulário, sem chamar a API.
+- **Estado:** após criar, editar ou excluir, a lista é atualizada pelo estado, sem refazer o GET.
+- Todo `fetch` fica em `frontend/src/api.js`.
+
+## NoSQL vs SQL
+
+Exemplo real de documento devolvido pela API (`GET /api/v1/tasks`):
+
+```json
+{
+  "id": "660000000000000000000002",
+  "titulo": "Entregar o trabalho de história",
+  "descricao": "Revisar as fontes e enviar o arquivo para a turma.",
+  "concluida": false,
+  "criadaEm": "2026-12-01T10:00:00.000Z"
+}
+```
+
+No MongoDB, um **documento** é um registro em formato JSON/BSON, como o acima, que pode ter campos diferentes de outro documento. Uma **coleção** é o conjunto de documentos do mesmo tipo (aqui, a coleção `Task`), equivalente a uma tabela no SQL, mas sem esquema rígido de colunas. O banco `lista-de-tarefas` agrupa as coleções.
+
+O identificador do documento é o `_id`, um **ObjectId de 24 caracteres hexadecimais** gerado pelo próprio banco, que embute data de criação e dispensa um contador central. No Prisma, o campo `id` do model é mapeado para o `_id` do MongoDB (`@map("_id") @db.ObjectId`), por isso a API expõe esse valor como `id` na resposta. Já no SQL, e no JSONPlaceholder, o `id` costuma ser um **inteiro sequencial** (1, 2, 3...) gerado por auto incremento da tabela. O ObjectId é uma string e não pode ser adivinhado por contagem, e o `id` numérico é curto e ordenado, mas depende de um contador único.

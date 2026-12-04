@@ -67,7 +67,7 @@ try {
   for (const { id, ...task } of seedTasks) {
     await prisma.task.upsert({
       where: { id },
-      create: { id, ...task },
+      create: { id, ...task, deletedAt: null },
       update: { ...task, deletedAt: null },
     })
   }
